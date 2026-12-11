@@ -6,6 +6,9 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 
 from load_data import load_records
@@ -333,3 +336,167 @@ def format_answers_report(
         ]
     )
     return "\n".join(lines)
+
+
+def plot_line_by_time(hourly_series: list[dict], out_path: Path) -> None:
+    """Строит линейный график средней цены по часовым периодам наблюдения."""
+    periods = [item["period"] for item in hourly_series]
+    avg_prices = [item["avg_price"] for item in hourly_series]
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    ax.plot(range(len(periods)), avg_prices, marker="o", linewidth=2, markersize=4, color="#2563eb")
+    ax.fill_between(range(len(periods)), avg_prices, alpha=0.12, color="#2563eb")
+    ax.set_title("Динамика средней цены (price_rub) по часовым периодам (Tessel)", fontsize=12, fontweight="bold")
+    ax.set_xlabel("Период наблюдения (дата и час)", fontsize=10)
+    ax.set_ylabel("Средняя цена, ₽", fontsize=10)
+    ax.set_ylim(bottom=0)
+    ax.grid(True, linestyle="--", alpha=0.4)
+
+    step = max(1, len(periods) // 10)
+    tick_indices = list(range(0, len(periods), step))
+    if tick_indices and tick_indices[-1] != len(periods) - 1:
+        tick_indices.append(len(periods) - 1)
+    ax.set_xticks(tick_indices)
+    ax.set_xticklabels([periods[i][5:] for i in tick_indices], rotation=35, ha="right", fontsize=8)
+
+    fig.savefig(out_path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_bar_by_category(cat_summary: list[dict], out_path: Path) -> None:
+    """Строит столбчатую диаграмму суммарного market_volume по категориям (ось Y с нуля)."""
+    categories = [item["category"] for item in cat_summary]
+    volumes_k = [item["total_volume"] / 1000.0 for item in cat_summary]
+    colors = ["#2563eb", "#7c3aed", "#059669", "#d97706"][: len(categories)]
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+    bars = ax.bar(categories, volumes_k, color=colors, width=0.55, edgecolor="#1e293b", linewidth=0.6)
+    ax.set_title("Совокупный объём предложения (market_volume) по категориям", fontsize=12, fontweight="bold")
+    ax.set_xlabel("Категория / игровой рынок", fontsize=10)
+    ax.set_ylabel("Суммарный market_volume, тыс. ₽", fontsize=10)
+    ax.set_ylim(bottom=0)
+    ax.grid(True, axis="y", linestyle="--", alpha=0.4)
+
+    max_v = max(volumes_k) if volumes_k else 1.0
+    ax.set_ylim(bottom=0, top=max_v * 1.15)
+    for bar, val in zip(bars, volumes_k):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            bar.get_height() + max_v * 0.02,
+            f"{val:,.1f} тыс. ₽",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+            fontweight="bold",
+        )
+
+    fig.savefig(out_path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_hist_price(records: list[dict], out_path: Path) -> None:
+    """Строит гистограмму распределения price_rub (основной диапазон до 95-го перцентиля)."""
+    prices = np.array([r["price_rub"] for r in records], dtype=float)
+    p95 = float(np.percentile(prices, 95))
+    main_prices = prices[prices <= p95]
+    tail_count = int(np.sum(prices > p95))
+    mean_all = float(prices.mean())
+    median_all = float(np.median(prices))
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    ax.hist(main_prices, bins=40, color="#0ea5e9", edgecolor="#0f172a", alpha=0.82)
+    ax.axvline(median_all, color="#16a34a", linestyle="--", linewidth=1.8, label=f"Медиана (все данные): {median_all:,.1f} ₽")
+    if mean_all <= p95:
+        ax.axvline(mean_all, color="#dc2626", linestyle="-.", linewidth=1.8, label=f"Среднее (все данные): {mean_all:,.1f} ₽")
+
+    ax.set_title(
+        f"Распределение цен price_rub (до 95-го перцентиля = {p95:,.0f} ₽; хвост > P95: {tail_count} позиций)",
+        fontsize=11,
+        fontweight="bold",
+    )
+    ax.set_xlabel("Цена позиции (price_rub), ₽", fontsize=10)
+    ax.set_ylabel("Количество позиций", fontsize=10)
+    ax.set_ylim(bottom=0)
+    ax.grid(True, axis="y", linestyle="--", alpha=0.4)
+    ax.legend(fontsize=9)
+
+    fig.savefig(out_path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_scatter_price_offers(records: list[dict], out_path: Path) -> None:
+    """Строит точечный график (scatter) зависимости price_rub от offers_count."""
+    palette = {
+        "Adopt Me": "#2563eb",
+        "Brainrot": "#7c3aed",
+        "Atlanta (Referrals)": "#059669",
+        "Rust": "#d97706",
+    }
+    by_cat: dict[str, list[dict]] = defaultdict(list)
+    for rec in records:
+        by_cat[rec["category"]].append(rec)
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    for cat, items in by_cat.items():
+        xs = [r["offers_count"] for r in items]
+        ys = [r["price_rub"] for r in items]
+        ax.scatter(
+            xs,
+            ys,
+            alpha=0.5,
+            s=22,
+            color=palette.get(cat, "#475569"),
+            label=f"{cat} ({len(items)})",
+            edgecolors="none",
+        )
+
+    ax.set_title("Зависимость цены (price_rub) от числа предложений (offers_count)", fontsize=12, fontweight="bold")
+    ax.set_xlabel("Количество предложений (offers_count), шт.", fontsize=10)
+    ax.set_ylabel("Цена (price_rub), ₽ (логарифмическая шкала)", fontsize=10)
+    ax.set_yscale("log")
+    ax.grid(True, which="both", linestyle="--", alpha=0.35)
+    ax.legend(fontsize=9, loc="upper right")
+
+    fig.savefig(out_path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def main() -> None:
+    records, skipped = load_records()
+    total_rows = count_rows(records)
+    price_stats = sum_and_mean_price(records)
+    cat_summary = summarize_by_category(records)
+    top_cat = find_top_category(cat_summary)
+    daily_series = aggregate_by_day(records)
+    hourly_series = aggregate_by_time(records)
+    group_cmp = compare_two_groups(records, group_a="legendary", group_b="ultra_rare")
+    volume_stats = compute_market_volume(records)
+    np_stats = run_numpy_analysis(records)
+
+    report_text = format_answers_report(
+        total_rows=total_rows,
+        skipped_rows=skipped,
+        price_stats=price_stats,
+        cat_summary=cat_summary,
+        top_cat=top_cat,
+        daily_series=daily_series,
+        hourly_series=hourly_series,
+        group_cmp=group_cmp,
+        volume_stats=volume_stats,
+        np_stats=np_stats,
+    )
+
+    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    RESULTS_PATH.write_text(report_text, encoding="utf-8")
+    print(report_text)
+
+    CHARTS_DIR.mkdir(parents=True, exist_ok=True)
+    plot_line_by_time(hourly_series, CHARTS_DIR / "line_by_time.png")
+    plot_bar_by_category(cat_summary, CHARTS_DIR / "bar_by_category.png")
+    plot_hist_price(records, CHARTS_DIR / "hist_price.png")
+    plot_scatter_price_offers(records, CHARTS_DIR / "scatter_price_offers.png")
+    print(f"Графики сохранены в {CHARTS_DIR}")
+
+
+if __name__ == "__main__":
+    main()
