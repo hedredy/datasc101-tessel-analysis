@@ -1,5 +1,3 @@
-"""Загрузка и валидация data/source.csv с помощью стандартного модуля csv."""
-
 from __future__ import annotations
 
 import csv
@@ -12,7 +10,6 @@ REQUIRED_COLUMNS = ("date", "category", "group_type", "price_rub", "offers_count
 
 
 def _parse_date(raw_date: str) -> datetime:
-    """Проверяет формат даты YYYY-MM-DD HH:MM:SS или YYYY-MM-DD."""
     text = (raw_date or "").strip()
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
         try:
@@ -23,10 +20,6 @@ def _parse_date(raw_date: str) -> datetime:
 
 
 def load_records(csv_path: Path = DEFAULT_CSV_PATH) -> tuple[list[dict], int]:
-    """Читает data/source.csv через csv.DictReader, валидирует и приводит типы.
-
-    Возвращает кортеж (records, skipped_count).
-    """
     path = Path(csv_path)
     if not path.exists():
         raise FileNotFoundError(f"Файл с данными не найден: {path}")

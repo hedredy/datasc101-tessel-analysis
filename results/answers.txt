@@ -47,7 +47,7 @@
    Суммарный market_volume: 10,813,116.22 ₽
    Средний market_volume:   1,375.54 ₽
    Медианный market_volume: 108.07 ₽
-   Максимум market_volume:  893,370.00 ₽ (Brainrot / secret — Cigno Fulgoro, price_rub=148,895.00 ₽, offers_count=6)
+   Максимум market_volume:  893,370.00 ₽ (Brainrot / secret - Cigno Fulgoro, price_rub=148,895.00 ₽, offers_count=6)
 
 7. БЛОК NUMPY (1D И 2D МАССИВЫ)
    values.shape:               (7861,)

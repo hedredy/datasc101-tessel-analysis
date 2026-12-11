@@ -1,5 +1,3 @@
-"""Анализ реальных рыночных данных проекта «Tessel» (курс DataSc101)."""
-
 from __future__ import annotations
 
 from collections import defaultdict
@@ -19,12 +17,10 @@ CHARTS_DIR = PROJECT_DIR / "charts"
 
 
 def count_rows(records: list[dict]) -> int:
-    """Подсчёт общего числа валидных строк в файле."""
     return len(records)
 
 
 def sum_and_mean_price(records: list[dict]) -> tuple[float, float, float]:
-    """Вычисляет сумму, среднее и медиану числового столбца price_rub."""
     if not records:
         return 0.0, 0.0, 0.0
     prices = [r["price_rub"] for r in records]
@@ -35,7 +31,6 @@ def sum_and_mean_price(records: list[dict]) -> tuple[float, float, float]:
 
 
 def summarize_by_category(records: list[dict]) -> list[dict]:
-    """Агрегирует количество строк, сумму/среднее price_rub и объём по категориям."""
     buckets: dict[str, list[dict]] = defaultdict(list)
     for rec in records:
         buckets[rec["category"]].append(rec)
@@ -64,14 +59,12 @@ def summarize_by_category(records: list[dict]) -> list[dict]:
 
 
 def find_top_category(category_summary: list[dict]) -> dict | None:
-    """Возвращает категорию с наибольшей суммарной стоимостью price_rub."""
     if not category_summary:
         return None
     return max(category_summary, key=lambda x: x["total_price"])
 
 
 def aggregate_by_time(records: list[dict]) -> list[dict]:
-    """Считает показатели в хронологическом порядке по часовым периодам и датам."""
     by_hour: dict[str, list[dict]] = defaultdict(list)
     for rec in records:
         by_hour[rec["date_hour"]].append(rec)
@@ -102,13 +95,19 @@ def compare_two_groups(
     group_a: str = "legendary",
     group_b: str = "ultra_rare",
 ) -> dict:
-    """Сравнивает две конкретные группы из столбца group_type."""
     items_a = [r for r in records if r["group_type"] == group_a]
     items_b = [r for r in records if r["group_type"] == group_b]
 
     def _stats(items: list[dict]) -> dict:
         if not items:
-            return {"count": 0, "total_price": 0.0, "avg_price": 0.0, "median_price": 0.0, "avg_offers": 0.0, "total_volume": 0.0}
+            return {
+                "count": 0,
+                "total_price": 0.0,
+                "avg_price": 0.0,
+                "median_price": 0.0,
+                "avg_offers": 0.0,
+                "total_volume": 0.0,
+            }
         prices = [r["price_rub"] for r in items]
         offers = [max(0, r["offers_count"]) for r in items]
         volumes = [
@@ -138,7 +137,6 @@ def compare_two_groups(
 
 
 def aggregate_by_day(records: list[dict]) -> list[dict]:
-    """Считает суточную динамику по дате (YYYY-MM-DD)."""
     by_day: dict[str, list[dict]] = defaultdict(list)
     for rec in records:
         by_day[rec["date_day"]].append(rec)
@@ -165,10 +163,6 @@ def aggregate_by_day(records: list[dict]) -> list[dict]:
 
 
 def compute_market_volume(records: list[dict]) -> dict:
-    """Рассчитывает вычисляемый показатель market_volume = price_rub * offers_count.
-
-    При offers_count <= 0 значение market_volume принимается равным 0.0.
-    """
     volumes: list[float] = []
     max_item: dict | None = None
     max_vol = -1.0
@@ -194,7 +188,6 @@ def compute_market_volume(records: list[dict]) -> dict:
 
 
 def run_numpy_analysis(records: list[dict]) -> dict:
-    """Выполняет расчёты на 1D и 2D массивах NumPy по price_rub и offers_count."""
     values = np.array([r["price_rub"] for r in records], dtype=float)
     mean_val = float(values.mean())
     max_val = float(values.max())
@@ -227,7 +220,6 @@ def format_answers_report(
     volume_stats: dict,
     np_stats: dict,
 ) -> str:
-    """Формирует текстовый отчёт для вывода в консоль и сохранения в results/answers.txt."""
     total_price, mean_price, median_price = price_stats
     lines: list[str] = [
         "========================================================================",
@@ -315,7 +307,7 @@ def format_answers_report(
         mi = volume_stats["max_item"]
         lines.append(
             f"   Максимум market_volume:  {volume_stats['max_volume']:,.2f} ₽ "
-            f"({mi['category']} / {mi['group_type']} — {mi['item_name']}, "
+            f"({mi['category']} / {mi['group_type']} - {mi['item_name']}, "
             f"price_rub={mi['price_rub']:,.2f} ₽, offers_count={mi['offers_count']})"
         )
 
@@ -339,7 +331,6 @@ def format_answers_report(
 
 
 def plot_line_by_time(hourly_series: list[dict], out_path: Path) -> None:
-    """Строит линейный график средней цены по часовым периодам наблюдения."""
     periods = [item["period"] for item in hourly_series]
     avg_prices = [item["avg_price"] for item in hourly_series]
 
@@ -364,7 +355,6 @@ def plot_line_by_time(hourly_series: list[dict], out_path: Path) -> None:
 
 
 def plot_bar_by_category(cat_summary: list[dict], out_path: Path) -> None:
-    """Строит столбчатую диаграмму суммарного market_volume по категориям (ось Y с нуля)."""
     categories = [item["category"] for item in cat_summary]
     volumes_k = [item["total_volume"] / 1000.0 for item in cat_summary]
     colors = ["#2563eb", "#7c3aed", "#059669", "#d97706"][: len(categories)]
@@ -395,7 +385,6 @@ def plot_bar_by_category(cat_summary: list[dict], out_path: Path) -> None:
 
 
 def plot_hist_price(records: list[dict], out_path: Path) -> None:
-    """Строит гистограмму распределения price_rub (основной диапазон до 95-го перцентиля)."""
     prices = np.array([r["price_rub"] for r in records], dtype=float)
     p95 = float(np.percentile(prices, 95))
     main_prices = prices[prices <= p95]
@@ -425,7 +414,6 @@ def plot_hist_price(records: list[dict], out_path: Path) -> None:
 
 
 def plot_scatter_price_offers(records: list[dict], out_path: Path) -> None:
-    """Строит точечный график (scatter) зависимости price_rub от offers_count."""
     palette = {
         "Adopt Me": "#2563eb",
         "Brainrot": "#7c3aed",

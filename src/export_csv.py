@@ -1,11 +1,3 @@
-"""Экспорт реальных рыночных данных проекта «Tessel» в data/source.csv.
-
-Скрипт читает локальную SQLite-базу парсера (funpay_refs.db) и локальный кэш
-модуля Rust (rust_sent_cache.json), очищает записи от служебных полей и любых
-персональных/чувствительных данных, после чего сохраняет сводный датасет в
-data/source.csv для последующего анализа в рамках курса DataSc101.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -33,7 +25,6 @@ CSV_COLUMNS = [
 
 
 def _format_ts(ts: float | int | None) -> str:
-    """Преобразует Unix timestamp в строку YYYY-MM-DD HH:MM:SS."""
     if not ts or float(ts) <= 0:
         return ""
     return datetime.fromtimestamp(float(ts)).strftime("%Y-%m-%d %H:%M:%S")
@@ -45,7 +36,6 @@ def _clean_text(value: str | None, fallback: str = "unknown") -> str:
 
 
 def extract_adopt_me(conn: sqlite3.Connection) -> list[dict]:
-    """Извлекает каталог предметов Adopt Me из таблицы starpets_items."""
     rows: list[dict] = []
     cur = conn.cursor()
     query = """
@@ -76,7 +66,6 @@ def extract_adopt_me(conn: sqlite3.Connection) -> list[dict]:
 
 
 def extract_brainrot(conn: sqlite3.Connection) -> list[dict]:
-    """Извлекает каталог предметов Steal a Brainrot из таблицы brainrot_items."""
     rows: list[dict] = []
     cur = conn.cursor()
     query = """
@@ -107,7 +96,6 @@ def extract_brainrot(conn: sqlite3.Connection) -> list[dict]:
 
 
 def extract_arbitrage_deals(conn: sqlite3.Connection) -> list[dict]:
-    """Извлекает реальные найденные арбитражные лоты FunPay без ПДн продавцов."""
     rows: list[dict] = []
     cur = conn.cursor()
     query = """
@@ -140,7 +128,6 @@ def extract_arbitrage_deals(conn: sqlite3.Connection) -> list[dict]:
 
 
 def extract_atlanta_referrals(conn: sqlite3.Connection) -> list[dict]:
-    """Извлекает обезличенные рыночные предложения из первого модуля Atlanta (рефералы)."""
     rows: list[dict] = []
     cur = conn.cursor()
     query = """
@@ -168,7 +155,6 @@ def extract_atlanta_referrals(conn: sqlite3.Connection) -> list[dict]:
 
 
 def extract_rust_cache(cache_path: Path) -> list[dict]:
-    """Извлекает реальные записи кэша модуля Rust (скины Lis-Skins / FunPay)."""
     rows: list[dict] = []
     if not cache_path.exists():
         return rows
@@ -206,7 +192,6 @@ def export_dataset(
     rust_cache_path: Path = DEFAULT_RUST_CACHE_PATH,
     output_path: Path = OUTPUT_CSV_PATH,
 ) -> int:
-    """Собирает все доступные реальные записи и сохраняет data/source.csv."""
     if not db_path.exists():
         raise FileNotFoundError(f"Локальная БД не найдена: {db_path}")
 
