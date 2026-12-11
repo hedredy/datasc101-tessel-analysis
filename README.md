@@ -2,7 +2,7 @@
 
 **Автор:** Кузнецов Артём  
 **Курс:** DataSc101 (итоговый проект)  
-**Базовый проект:** «Tessel» — платформа цифрового мониторинга и анализа маркетплейсов
+**Базовый проект:** «Tessel» — платформа цифрового мониторинга и анализа маркетплейсов ([Telegram-бот @TesselBot](https://t.me/TesselBot))
 
 ---
 
@@ -74,8 +74,8 @@ datasc101_project/
 │   ├── hist_price.png              # Гистограмма распределения price_rub
 │   └── scatter_price_offers.png    # Точечный график price_rub vs offers_count
 ├── dashboard/
-│   ├── LINK.txt                    # Пошаговая инструкция для Yandex DataLens и место для ссылки
-│   └── dashboard.png               # Превью дашборда (заменяется скриншотом из DataLens)
+│   ├── LINK.txt                    # Публичная ссылка на Yandex DataLens и инструкция сборки
+│   └── dashboard.png               # Скриншот опубликованного дашборда Yandex DataLens
 └── report.md                       # Краткий аналитический отчёт (5 выводов + ограничение данных)
 ```
 
@@ -107,5 +107,5 @@ python src/analysis.py
 
 - **Аналитический отчёт (5 выводов по цифрам + ограничение данных):** [`report.md`](report.md)
 - **Сырой вывод расчётов:** [`results/answers.txt`](results/answers.txt)
-- **Дашборд Yandex DataLens (инструкция по публикации и ссылка):** [`dashboard/LINK.txt`](dashboard/LINK.txt)
-- **Визуализация дашборда:** [`dashboard/dashboard.png`](dashboard/dashboard.png)
+- **Дашборд Yandex DataLens (публичная ссылка без авторизации):** [Открыть дашборд](https://datalens.yandex/0i5hafb3hc1ij?_share_link=public) (также сохранена в [`dashboard/LINK.txt`](dashboard/LINK.txt))
+- **Скриншот дашборда:** [`dashboard/dashboard.png`](dashboard/dashboard.png)
