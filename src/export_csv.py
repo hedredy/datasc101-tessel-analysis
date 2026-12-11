@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import sqlite3
 from collections import Counter
 from datetime import datetime
@@ -11,6 +12,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 TESSEL_ROOT = PROJECT_DIR.parent
 DEFAULT_DB_PATH = TESSEL_ROOT / "funpay_refs.db"
 DEFAULT_RUST_CACHE_PATH = TESSEL_ROOT / "rust_sent_cache.json"
+DEFAULT_RUST_LISSKINS_PATH = TESSEL_ROOT / "rust_lisskins_cache.json"
 OUTPUT_CSV_PATH = PROJECT_DIR / "data" / "source.csv"
 
 CSV_COLUMNS = [
@@ -23,6 +25,8 @@ CSV_COLUMNS = [
     "source",
 ]
 
+_CLEAN_RUST_RE = re.compile(r"[^a-z0-9\s]")
+
 
 def _format_ts(ts: float | int | None) -> str:
     if not ts or float(ts) <= 0:
@@ -33,6 +37,11 @@ def _format_ts(ts: float | int | None) -> str:
 def _clean_text(value: str | None, fallback: str = "unknown") -> str:
     text = " ".join(str(value or "").replace("\n", " ").replace("\r", " ").split())
     return text if text else fallback
+
+
+def _normalize_rust_name(name: str) -> str:
+    s = _CLEAN_RUST_RE.sub(" ", (name or "").lower())
+    return " ".join(s.split())
 
 
 def extract_adopt_me(conn: sqlite3.Connection) -> list[dict]:
@@ -154,6 +163,51 @@ def extract_atlanta_referrals(conn: sqlite3.Connection) -> list[dict]:
     return rows
 
 
+def extract_rust_lisskins(lisskins_path: Path) -> list[dict]:
+    rows: list[dict] = []
+    if not lisskins_path.exists():
+        return rows
+    try:
+        payload = json.loads(lisskins_path.read_text(encoding="utf-8"))
+    except Exception:
+        return rows
+    if not isinstance(payload, dict):
+        return rows
+
+    items = payload.get("items") or []
+    usd_to_rub = float(payload.get("usd_to_rub") or 92.0)
+    date_str = _format_ts(payload.get("synced_at") or lisskins_path.stat().st_mtime)
+    if not date_str:
+        return rows
+
+    for entry in items:
+        if not isinstance(entry, dict):
+            continue
+        name = _clean_text(entry.get("name"), "")
+        if not name or len(_normalize_rust_name(name)) < 4:
+            continue
+        try:
+            price_usd = float(entry.get("unlocked_price") or entry.get("price") or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if price_usd <= 0:
+            continue
+        price_rub = round(price_usd * usd_to_rub, 2)
+        offers = max(0, int(entry.get("count") or 0))
+        rows.append(
+            {
+                "date": date_str,
+                "category": "Rust",
+                "group_type": "rust_skin",
+                "price_rub": price_rub,
+                "offers_count": offers,
+                "item_name": name,
+                "source": "lisskins_rust",
+            }
+        )
+    return rows
+
+
 def extract_rust_cache(cache_path: Path) -> list[dict]:
     rows: list[dict] = []
     if not cache_path.exists():
@@ -190,6 +244,7 @@ def extract_rust_cache(cache_path: Path) -> list[dict]:
 def export_dataset(
     db_path: Path = DEFAULT_DB_PATH,
     rust_cache_path: Path = DEFAULT_RUST_CACHE_PATH,
+    rust_lisskins_path: Path = DEFAULT_RUST_LISSKINS_PATH,
     output_path: Path = OUTPUT_CSV_PATH,
 ) -> int:
     if not db_path.exists():
@@ -215,6 +270,7 @@ def export_dataset(
     finally:
         conn.close()
 
+    all_rows.extend(extract_rust_lisskins(rust_lisskins_path))
     all_rows.extend(extract_rust_cache(rust_cache_path))
     all_rows.sort(key=lambda r: (r["date"], r["category"], r["group_type"], r["item_name"]))
 
